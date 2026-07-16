@@ -1,0 +1,961 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: Smart University Event Management System API
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: auth
+    description: Authentication and user management
+  - name: events
+    description: Event management
+  - name: registrations
+    description: Registration management
+  - name: attendance
+    description: Attendance tracking
+  - name: feedback
+    description: Feedback and ratings
+  - name: notifications
+    description: Notifications
+  - name: analytics
+    description: Analytics and reporting
+  - name: ai
+    description: AI-powered planning and recommendations
+
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  # ─── Auth ────────────────────────────────────────────────────────────────────
+  /auth/register:
+    post:
+      operationId: registerUser
+      tags: [auth]
+      summary: Register a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserRegisterInput"
+      responses:
+        "201":
+          description: User registered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          description: Validation error
+
+  /auth/login:
+    post:
+      operationId: loginUser
+      tags: [auth]
+      summary: Log in
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginInput"
+      responses:
+        "200":
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Invalid credentials
+
+  /auth/me:
+    get:
+      operationId: getCurrentUser
+      tags: [auth]
+      summary: Get current authenticated user
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          description: Unauthorized
+
+  /auth/profile:
+    put:
+      operationId: updateProfile
+      tags: [auth]
+      summary: Update user profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProfileUpdate"
+      responses:
+        "200":
+          description: Updated user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  # ─── Events ──────────────────────────────────────────────────────────────────
+  /events:
+    get:
+      operationId: listEvents
+      tags: [events]
+      summary: List and filter events
+      parameters:
+        - name: field
+          in: query
+          schema: { type: string }
+        - name: type
+          in: query
+          schema: { type: string }
+        - name: location
+          in: query
+          schema: { type: string }
+        - name: level
+          in: query
+          schema: { type: string }
+        - name: dateFrom
+          in: query
+          schema: { type: string, format: date }
+        - name: dateTo
+          in: query
+          schema: { type: string, format: date }
+        - name: search
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: List of events
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Event"
+
+    post:
+      operationId: createEvent
+      tags: [events]
+      summary: Create a new event (organizer only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EventInput"
+      responses:
+        "201":
+          description: Event created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Event"
+
+  /events/recommended:
+    get:
+      operationId: getRecommendedEvents
+      tags: [events]
+      summary: Get AI-recommended events for the current student
+      responses:
+        "200":
+          description: Recommended events with match scores
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RecommendedEvent"
+
+  /events/stats:
+    get:
+      operationId: getEventStats
+      tags: [events]
+      summary: Get aggregate event statistics (dashboard summary)
+      responses:
+        "200":
+          description: Event statistics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventStats"
+
+  /events/{id}:
+    get:
+      operationId: getEvent
+      tags: [events]
+      summary: Get event details
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Event details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Event"
+        "404":
+          description: Not found
+
+    put:
+      operationId: updateEvent
+      tags: [events]
+      summary: Update event (organizer only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EventUpdate"
+      responses:
+        "200":
+          description: Updated event
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Event"
+
+    delete:
+      operationId: deleteEvent
+      tags: [events]
+      summary: Delete event (organizer only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "204":
+          description: Deleted
+
+  /events/{id}/registrations:
+    get:
+      operationId: getEventRegistrations
+      tags: [events]
+      summary: Get participants registered for an event (organizer)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Registered participants
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RegistrationWithUser"
+
+  # ─── Registrations ────────────────────────────────────────────────────────────
+  /registrations:
+    post:
+      operationId: createRegistration
+      tags: [registrations]
+      summary: Register for an event
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegistrationInput"
+      responses:
+        "201":
+          description: Registered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Registration"
+        "409":
+          description: Already registered or event full
+
+  /registrations/my:
+    get:
+      operationId: getMyRegistrations
+      tags: [registrations]
+      summary: Get my registrations
+      responses:
+        "200":
+          description: My registrations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RegistrationWithEvent"
+
+  /registrations/{id}/cancel:
+    put:
+      operationId: cancelRegistration
+      tags: [registrations]
+      summary: Cancel a registration
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Cancelled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Registration"
+
+  # ─── Attendance ───────────────────────────────────────────────────────────────
+  /attendance/{eventId}/checkin:
+    post:
+      operationId: checkInAttendance
+      tags: [attendance]
+      summary: Check in a student for an event
+      parameters:
+        - name: eventId
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AttendanceInput"
+      responses:
+        "201":
+          description: Checked in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Attendance"
+
+  /attendance/{eventId}/report:
+    get:
+      operationId: getAttendanceReport
+      tags: [attendance]
+      summary: Get attendance report for an event
+      parameters:
+        - name: eventId
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Attendance report
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AttendanceReport"
+
+  # ─── Feedback ─────────────────────────────────────────────────────────────────
+  /feedback:
+    post:
+      operationId: submitFeedback
+      tags: [feedback]
+      summary: Submit feedback for an event
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FeedbackInput"
+      responses:
+        "201":
+          description: Feedback submitted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Feedback"
+
+  /feedback/event/{eventId}:
+    get:
+      operationId: getEventFeedback
+      tags: [feedback]
+      summary: Get feedback for an event
+      parameters:
+        - name: eventId
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Event feedback list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Feedback"
+
+  # ─── Notifications ────────────────────────────────────────────────────────────
+  /notifications/my:
+    get:
+      operationId: getMyNotifications
+      tags: [notifications]
+      summary: Get my notifications
+      responses:
+        "200":
+          description: My notifications
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Notification"
+
+  /notifications/{id}/read:
+    put:
+      operationId: markNotificationRead
+      tags: [notifications]
+      summary: Mark notification as read
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Marked as read
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Notification"
+
+  /notifications/event/{eventId}/send:
+    post:
+      operationId: sendEventNotification
+      tags: [notifications]
+      summary: Send notification to all event registrants (organizer)
+      parameters:
+        - name: eventId
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NotificationInput"
+      responses:
+        "200":
+          description: Sent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotificationSendResult"
+
+  # ─── Analytics ────────────────────────────────────────────────────────────────
+  /analytics/organizer:
+    get:
+      operationId: getOrganizerAnalytics
+      tags: [analytics]
+      summary: Get organizer dashboard analytics
+      responses:
+        "200":
+          description: Organizer analytics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrganizerAnalytics"
+
+  /analytics/admin:
+    get:
+      operationId: getAdminAnalytics
+      tags: [analytics]
+      summary: Get university admin analytics
+      responses:
+        "200":
+          description: Admin analytics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminAnalytics"
+
+  /analytics/student:
+    get:
+      operationId: getStudentAnalytics
+      tags: [analytics]
+      summary: Get student's own participation analytics
+      responses:
+        "200":
+          description: Student analytics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StudentAnalytics"
+
+  # ─── AI ───────────────────────────────────────────────────────────────────────
+  /ai/plan-event:
+    post:
+      operationId: generateEventPlan
+      tags: [ai]
+      summary: Generate an AI event plan
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EventPlanRequest"
+      responses:
+        "200":
+          description: Generated event plan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventPlan"
+
+  /ai/learning-path:
+    get:
+      operationId: getLearningPath
+      tags: [ai]
+      summary: Get AI-suggested learning path for the current student
+      responses:
+        "200":
+          description: Suggested learning path
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LearningPath"
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string }
+
+    # ─── Auth / Users ─────────────────────────────────────────────────────────
+    User:
+      type: object
+      required: [id, email, name, role, createdAt]
+      properties:
+        id: { type: integer }
+        email: { type: string }
+        name: { type: string }
+        role: { type: string, enum: [student, organizer, admin] }
+        # Student fields
+        major: { type: ["string", "null"] }
+        year: { type: ["integer", "null"] }
+        interests: { type: ["string", "null"] }
+        skills: { type: ["string", "null"] }
+        careerGoals: { type: ["string", "null"] }
+        # Organizer fields
+        organizationName: { type: ["string", "null"] }
+        contactInfo: { type: ["string", "null"] }
+        eventTypes: { type: ["string", "null"] }
+        createdAt: { type: string, format: date-time }
+
+    UserRegisterInput:
+      type: object
+      required: [email, password, name, role]
+      properties:
+        email: { type: string }
+        password: { type: string, minLength: 6 }
+        name: { type: string, minLength: 1 }
+        role: { type: string, enum: [student, organizer, admin] }
+
+    LoginInput:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string }
+        password: { type: string }
+
+    AuthResponse:
+      type: object
+      required: [token, user]
+      properties:
+        token: { type: string }
+        user:
+          $ref: "#/components/schemas/User"
+
+    ProfileUpdate:
+      type: object
+      properties:
+        name: { type: string }
+        major: { type: string }
+        year: { type: integer }
+        interests: { type: string }
+        skills: { type: string }
+        careerGoals: { type: string }
+        organizationName: { type: string }
+        contactInfo: { type: string }
+        eventTypes: { type: string }
+
+    # ─── Events ───────────────────────────────────────────────────────────────
+    Event:
+      type: object
+      required: [id, title, description, type, date, time, location, capacity, field, status, organizerId, createdAt]
+      properties:
+        id: { type: integer }
+        title: { type: string }
+        description: { type: string }
+        type: { type: string }
+        date: { type: string, format: date }
+        time: { type: string }
+        location: { type: string }
+        capacity: { type: integer }
+        targetAudience: { type: ["string", "null"] }
+        field: { type: string }
+        level: { type: ["string", "null"] }
+        prerequisites: { type: ["string", "null"] }
+        benefits: { type: ["string", "null"] }
+        status: { type: string, enum: [draft, published, cancelled, completed] }
+        organizerId: { type: integer }
+        organizerName: { type: ["string", "null"] }
+        registrationCount: { type: integer }
+        averageRating: { type: ["number", "null"] }
+        createdAt: { type: string, format: date-time }
+
+    EventInput:
+      type: object
+      required: [title, description, type, date, time, location, capacity, field]
+      properties:
+        title: { type: string, minLength: 1 }
+        description: { type: string }
+        type: { type: string }
+        date: { type: string, format: date }
+        time: { type: string }
+        location: { type: string }
+        capacity: { type: integer, minimum: 1 }
+        targetAudience: { type: string }
+        field: { type: string }
+        level: { type: string }
+        prerequisites: { type: string }
+        benefits: { type: string }
+        status: { type: string, enum: [draft, published] }
+
+    EventUpdate:
+      type: object
+      properties:
+        title: { type: string }
+        description: { type: string }
+        type: { type: string }
+        date: { type: string, format: date }
+        time: { type: string }
+        location: { type: string }
+        capacity: { type: integer }
+        targetAudience: { type: string }
+        field: { type: string }
+        level: { type: string }
+        prerequisites: { type: string }
+        benefits: { type: string }
+        status: { type: string, enum: [draft, published, cancelled, completed] }
+
+    EventStats:
+      type: object
+      required: [totalEvents, publishedEvents, totalRegistrations, averageAttendanceRate, topFields]
+      properties:
+        totalEvents: { type: integer }
+        publishedEvents: { type: integer }
+        totalRegistrations: { type: integer }
+        averageAttendanceRate: { type: number }
+        topFields:
+          type: array
+          items:
+            type: object
+            required: [field, count]
+            properties:
+              field: { type: string }
+              count: { type: integer }
+
+    RecommendedEvent:
+      type: object
+      required: [event, matchScore, reasons]
+      properties:
+        event:
+          $ref: "#/components/schemas/Event"
+        matchScore: { type: integer }
+        reasons:
+          type: array
+          items: { type: string }
+
+    # ─── Registrations ────────────────────────────────────────────────────────
+    Registration:
+      type: object
+      required: [id, eventId, userId, status, registeredAt]
+      properties:
+        id: { type: integer }
+        eventId: { type: integer }
+        userId: { type: integer }
+        status: { type: string, enum: [registered, waiting, cancelled] }
+        registeredAt: { type: string, format: date-time }
+
+    RegistrationInput:
+      type: object
+      required: [eventId]
+      properties:
+        eventId: { type: integer }
+
+    RegistrationWithEvent:
+      type: object
+      required: [id, eventId, userId, status, registeredAt, event]
+      properties:
+        id: { type: integer }
+        eventId: { type: integer }
+        userId: { type: integer }
+        status: { type: string, enum: [registered, waiting, cancelled] }
+        registeredAt: { type: string, format: date-time }
+        event:
+          $ref: "#/components/schemas/Event"
+
+    RegistrationWithUser:
+      type: object
+      required: [id, eventId, userId, status, registeredAt, user]
+      properties:
+        id: { type: integer }
+        eventId: { type: integer }
+        userId: { type: integer }
+        status: { type: string, enum: [registered, waiting, cancelled] }
+        registeredAt: { type: string, format: date-time }
+        user:
+          $ref: "#/components/schemas/User"
+
+    # ─── Attendance ───────────────────────────────────────────────────────────
+    Attendance:
+      type: object
+      required: [id, eventId, userId, checkedInAt, method]
+      properties:
+        id: { type: integer }
+        eventId: { type: integer }
+        userId: { type: integer }
+        checkedInAt: { type: string, format: date-time }
+        method: { type: string, enum: [qr, manual] }
+
+    AttendanceInput:
+      type: object
+      required: [userId, method]
+      properties:
+        userId: { type: integer }
+        method: { type: string, enum: [qr, manual] }
+
+    AttendanceReport:
+      type: object
+      required: [eventId, totalRegistered, totalAttended, attendanceRate, attendees]
+      properties:
+        eventId: { type: integer }
+        totalRegistered: { type: integer }
+        totalAttended: { type: integer }
+        attendanceRate: { type: number }
+        attendees:
+          type: array
+          items:
+            $ref: "#/components/schemas/Attendance"
+
+    # ─── Feedback ─────────────────────────────────────────────────────────────
+    Feedback:
+      type: object
+      required: [id, eventId, userId, rating, createdAt]
+      properties:
+        id: { type: integer }
+        eventId: { type: integer }
+        userId: { type: integer }
+        rating: { type: integer, minimum: 1, maximum: 5 }
+        comment: { type: ["string", "null"] }
+        suggestions: { type: ["string", "null"] }
+        userName: { type: ["string", "null"] }
+        createdAt: { type: string, format: date-time }
+
+    FeedbackInput:
+      type: object
+      required: [eventId, rating]
+      properties:
+        eventId: { type: integer }
+        rating: { type: integer, minimum: 1, maximum: 5 }
+        comment: { type: string }
+        suggestions: { type: string }
+
+    # ─── Notifications ────────────────────────────────────────────────────────
+    Notification:
+      type: object
+      required: [id, userId, message, type, read, createdAt]
+      properties:
+        id: { type: integer }
+        userId: { type: integer }
+        message: { type: string }
+        type: { type: string, enum: [event_update, registration, reminder, recommendation] }
+        read: { type: boolean }
+        eventId: { type: ["integer", "null"] }
+        createdAt: { type: string, format: date-time }
+
+    NotificationInput:
+      type: object
+      required: [message, type]
+      properties:
+        message: { type: string }
+        type: { type: string, enum: [event_update, reminder] }
+
+    NotificationSendResult:
+      type: object
+      required: [sent, count]
+      properties:
+        sent: { type: boolean }
+        count: { type: integer }
+
+    # ─── Analytics ────────────────────────────────────────────────────────────
+    OrganizerAnalytics:
+      type: object
+      required: [totalEvents, totalRegistrations, averageAttendanceRate, averageRating, eventsByStatus, recentEvents]
+      properties:
+        totalEvents: { type: integer }
+        totalRegistrations: { type: integer }
+        averageAttendanceRate: { type: number }
+        averageRating: { type: number }
+        eventsByStatus:
+          type: array
+          items:
+            type: object
+            required: [status, count]
+            properties:
+              status: { type: string }
+              count: { type: integer }
+        recentEvents:
+          type: array
+          items:
+            $ref: "#/components/schemas/Event"
+
+    AdminAnalytics:
+      type: object
+      required: [totalEvents, totalStudents, totalOrganizers, totalRegistrations, overallAttendanceRate, topFields, topOrganizers, monthlyActivity]
+      properties:
+        totalEvents: { type: integer }
+        totalStudents: { type: integer }
+        totalOrganizers: { type: integer }
+        totalRegistrations: { type: integer }
+        overallAttendanceRate: { type: number }
+        topFields:
+          type: array
+          items:
+            type: object
+            required: [field, count]
+            properties:
+              field: { type: string }
+              count: { type: integer }
+        topOrganizers:
+          type: array
+          items:
+            type: object
+            required: [organizerName, eventCount, averageRating]
+            properties:
+              organizerName: { type: string }
+              eventCount: { type: integer }
+              averageRating: { type: number }
+        monthlyActivity:
+          type: array
+          items:
+            type: object
+            required: [month, events, registrations]
+            properties:
+              month: { type: string }
+              events: { type: integer }
+              registrations: { type: integer }
+
+    StudentAnalytics:
+      type: object
+      required: [totalRegistered, totalAttended, attendanceRate, topFields, recentActivity]
+      properties:
+        totalRegistered: { type: integer }
+        totalAttended: { type: integer }
+        attendanceRate: { type: number }
+        topFields:
+          type: array
+          items:
+            type: object
+            required: [field, count]
+            properties:
+              field: { type: string }
+              count: { type: integer }
+        recentActivity:
+          type: array
+          items:
+            $ref: "#/components/schemas/RegistrationWithEvent"
+
+    # ─── AI ───────────────────────────────────────────────────────────────────
+    EventPlanRequest:
+      type: object
+      required: [eventType, goal, expectedAttendees, budget]
+      properties:
+        eventType: { type: string }
+        goal: { type: string }
+        expectedAttendees: { type: integer }
+        budget: { type: string }
+        additionalNotes: { type: string }
+
+    EventPlan:
+      type: object
+      required: [timeline, segments, activities, supplies, ideas]
+      properties:
+        timeline:
+          type: array
+          items:
+            type: object
+            required: [time, activity]
+            properties:
+              time: { type: string }
+              activity: { type: string }
+              duration: { type: string }
+        segments:
+          type: array
+          items:
+            type: object
+            required: [name, description]
+            properties:
+              name: { type: string }
+              description: { type: string }
+        activities:
+          type: array
+          items: { type: string }
+        supplies:
+          type: array
+          items: { type: string }
+        ideas:
+          type: array
+          items: { type: string }
+
+    LearningPath:
+      type: object
+      required: [goal, steps]
+      properties:
+        goal: { type: string }
+        steps:
+          type: array
+          items:
+            type: object
+            required: [order, title, description]
+            properties:
+              order: { type: integer }
+              title: { type: string }
+              description: { type: string }
+              eventId: { type: ["integer", "null"] }
+              eventTitle: { type: ["string", "null"] }

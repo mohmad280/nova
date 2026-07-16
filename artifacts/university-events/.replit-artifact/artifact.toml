@@ -1,0 +1,27 @@
+kind = "web"
+previewPath = "/"
+title = "Smart University Event Management"
+version = "1.0.0"
+id = "artifacts/university-events"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 24371
+
+[services.development]
+run = "pnpm --filter @workspace/university-events run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/university-events", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/university-events/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "24371"
+BASE_PATH = "/"
